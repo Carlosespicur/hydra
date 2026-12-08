@@ -33,7 +33,7 @@ Three Electron processes plus shared code, wired by path aliases (`tsconfig.node
 
 - **`src/main`**: main process. `main.ts` does startup (loads preferences, resumes downloads, starts services); `services/` holds long-lived logic (download managers, Epic/Steam, cloud save, achievements, emulators, Wine/Proton, etc.), re-exported from `@main/services`.
 - **`src/main/events/<domain>/`**: IPC handlers. Each file calls `registerEvent("name", handler)` (`events/register-event.ts`), which wraps `ipcMain.handle` and JSON-roundtrips results (pass `jsonSafeResult: true` to skip). Every domain folder must be imported in `events/index.ts` to be registered.
-- **`src/preload/index.ts`**: the single `window.electron` bridge. Adding an IPC call means: handler in `events/`, method in preload, types in `src/types`, then use from the renderer.
+- **`src/preload/index.ts`**: the single `window.electron` bridge. Adding an IPC call means: handler in `events/`, method in preload, typed in `src/renderer/src/declaration.d.ts`, then use from the renderer.
 - **`src/main/level`**: persistence is LevelDB (`classic-level`), organized as typed sublevels in `level/sublevels/` with key builders in `levelKeys`. There is no SQL database.
 - **`src/renderer/src`**: main UI (pages, components, Redux Toolkit slices in `features/`, hooks, services).
 - **`src/big-picture`**: separate controller-first UI with its own Vite config. It ships inside the renderer bundle (see `src/renderer/src/main.tsx`) and reuses `@renderer`, `@shared`, `@locales` aliases.
