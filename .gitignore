@@ -25,7 +25,8 @@ binaries/epic-prerequisite-runner/
 Future-updates.md
 TO-DO.md
 .planning/
-.claude/
+.claude/*
+!.claude/skills/
 .cache/
 native/torrent-bridge/build/
 native/torrent-bridge/vcpkg_installed/
