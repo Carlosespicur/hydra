@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: simple-request-response-call
+expected_outcome: |
+  A request/response IPC call wired through handler, domain index, preload, type declaration, with OTA guard where used.

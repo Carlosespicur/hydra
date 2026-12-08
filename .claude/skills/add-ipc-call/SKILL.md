@@ -20,10 +20,16 @@ const myCall = async (_event: Electron.IpcMainInvokeEvent, arg: string) => {
 registerEvent("myCall", myCall);
 ```
 
-- Use `registerEvent`, not `ipcMain.handle`. It JSON-round-trips the result so
-  non-serializable values (class instances, Dates) become plain data. Pass
-  `{ jsonSafeResult: true }` as the third argument only when the result is
-  already plain JSON.
+- One handler per file, using `registerEvent`. Do not add an inline
+  `ipcMain.handle` to `src/main/events/index.ts`, even for a one-liner: a few
+  legacy handlers live there, but new ones follow the file-per-handler layout
+  so each call stays findable and importable from its domain.
+- `registerEvent` JSON-round-trips the result so non-serializable values
+  (class instances, Dates) become plain data. Pass `{ jsonSafeResult: true }`
+  as the third argument when the result is already plain JSON, such as a
+  number or a flat object of strings.
+- Pick the existing domain that fits (`misc` for small app-level calls). Create
+  a new domain folder only when asked or when nothing fits.
 - The first handler parameter is always the event, even if unused (`_event`).
 - Validate untrusted args at the boundary when they are not primitives (see
   `events/friends/show-toast-in-main-window.ts`).
@@ -52,8 +58,13 @@ comment (`/* Auth */`, etc.):
 myCall: (arg: string) => ipcRenderer.invoke("myCall", arg),
 ```
 
-For main-to-renderer events (`webContents.send("on-x", payload)`), expose a
-subscription that returns an unsubscribe function, as `onShowToast` does:
+For main-to-renderer events, send from main with
+`WindowManager.sendToAppWindows("on-x", payload)` (from `@main/services`). It
+reaches the main window, big-picture and the social windows; a bare
+`mainWindow.webContents.send` would miss the others. Send from the place that
+already owns the change (for example `updateUserPreferences` for a preference),
+not from a new handler. Then expose a subscription that returns an unsubscribe
+function, as `onShowToast` does:
 
 ```ts
 onX: (cb: (payload: X) => void) => {
@@ -74,10 +85,19 @@ myCall: (arg: string) => Promise<void>;
 
 Shared types the signature needs live in `@types` or `@shared`.
 
+For a subscription, type the unsubscribe return as `() => Electron.IpcRenderer`
+and the callback as `(payload: X) => void`. That is what the neighbouring
+`on*` declarations use, so a new one stays consistent and typechecks the same.
+
 ## 5. Use it from the renderer
 
 - Main UI: `window.electron.myCall(arg)`.
-- big-picture: `globalThis.window.electron.myCall(arg)`.
+- big-picture: `globalThis.window.electron.myCall(arg)`. Some big-picture hooks
+  read `electron` through a local typing (see `use-user-preferences.hook.ts`),
+  so also add the member there when you use it from big-picture.
+- If the user named where it will be used (a settings screen, a modal), wire
+  the call there. If they did not, leave the call site out and say which
+  guarded snippet to paste.
 
 ## 6. OTA safety (do not skip)
 
@@ -103,7 +123,9 @@ yarn lint
 yarn test        # if the handler has logic worth a test next to it
 ```
 
-Report which of the four places you touched and the result of each command.
+Report which of the four places you touched and the result of each command. If
+the checkout has no `node_modules` (a fresh worktree), say that nothing was
+typechecked rather than implying it passed.
 
 ## Common mistakes
 

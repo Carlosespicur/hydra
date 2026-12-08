@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: call-with-untrusted-argument
+expected_outcome: |
+  A one-file handler wired through domain index, preload and type declaration that validates the incoming opacity before applying it to the main window.
